@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>How SafeLink Works</title>
+<style>
+body { font-family: Arial; background: #f0f4ff; padding: 20px; max-width: 700px; margin: auto; }
+h1 { color: #1a56db; }
+.card { background: white; padding: 20px; border-radius: 12px; margin: 15px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+a { color: #1a56db; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>🛡️ How SafeLink Works</h1>
+<p>SafeLink is a phishing link checker. It analyses a URL before you click it and gives a risk score from 0 to 100.</p>
+
+<div class="card">
+<h2>What is Phishing?</h2>
+<p>Phishing is when scammers create fake websites that look like real ones (PayPal, GTBank, Opay) to steal your password or money.</p>
+</div>
+
+<div class="card">
+<h2>Checks SafeLink Performs</h2>
+<ul>
+<li><b>HTTPS & SSL Check:</b> Does the site use encryption and have a valid certificate?</li>
+<li><b>URL Shortener Check:</b> Is it hiding behind bit.ly / tinyurl?</li>
+<li><b>Punycode / Lookalike Check:</b> Is it using g00gle, paypa1, or xn-- to trick you?</li>
+<li><b>Brand Impersonation:</b> Is it using PayPal / Google name in a fake domain?</li>
+<li><b>Suspicious TLD:</b> Does it end with .xyz, .top, .tk which scammers love?</li>
+<li><b>Suspicious Words:</b> Does it contain login, verify, urgent, free gift?</li>
+<li><b>IP Address:</b> Is it using an IP instead of a real domain?</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>Scoring System</h2>
+<p><b>0 - 39:</b> 🟢 LOOKS SAFE</p>
+<p><b>40 - 69:</b> 🟠 SUSPICIOUS</p>
+<p><b>70 - 100:</b> 🔴 HIGH RISK - Do not click</p>
+</div>
+
+<div class="card">
+<h2>Built by Fav3xx</h2>
+<p>Built with Python (Flask) for a 200-level Cybersecurity project.</p>
+</div>
+
+<a href="/">← Back to Checker</a>
+</body>
+  </html>
