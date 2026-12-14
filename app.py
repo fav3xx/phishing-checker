@@ -79,7 +79,7 @@ def analyze_url(url):
         reasons.append("🚨 Lookalike brand name detected (e.g. g00gle, paypa1)")
 
     # 5. SUSPICIOUS WORDS IN URL
-    suspicious_words = ["login", "verify", "secure", "account", "update", "confirm", "free", "win", "gift", "urgent", "suspended", "unlock"]
+    suspicious_words = ["login", "verify", "secure", "account", "update", "confirm", "free", "win", "gift", "urgent", "retrait", "envoi", "confirmation", "suspended", "unlock"]
     for word in suspicious_words:
         if word in full:
             score += 8
