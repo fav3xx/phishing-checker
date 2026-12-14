@@ -14,13 +14,11 @@ p.sub { color: #64748b; margin: 10px 0 24px; font-size: 15px; }
 form { display: flex; flex-direction: column; gap: 12px; }
 input { padding: 16px; border-radius: 14px; border: 2px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; font-size: 16px; outline: none; width: 100%; }
 input:focus { border-color: #2563eb; }
-input::placeholder { color: #93c5fd; }
 button { padding: 16px; border: none; border-radius: 14px; background: #2563eb; color: white; font-size: 17px; font-weight: 800; cursor: pointer; }
-button:active { transform: scale(0.98); }
 .result { margin-top: 20px; padding: 18px; border-radius: 16px; text-align: left; font-size: 15px; line-height: 1.6; }
-.safe { background: #dcfce7; border: 1px solid #22c55e; color: #14532d; }
-.danger { background: #fee2e2; border: 1px solid #ef4444; color: #7f1d1d; }
-.warn { background: #fef3c7; border: 1px solid #f59e0b; color: #713f12; }
+.result.green { background: #dcfce7; border: 1px solid #22c55e; color: #14532d; }
+.result.orange { background: #fef3c7; border: 1px solid #f59e0b; color: #713f12; }
+.result.red { background: #fee2e2; border: 1px solid #ef4444; color: #7f1d1d; }
 .result b { font-size: 18px; }
 ul { margin: 10px 0 0 18px; }
 .footer { margin-top: 22px; color: #94a3b8; font-size: 13px; }
@@ -36,20 +34,20 @@ ul { margin: 10px 0 0 18px; }
   <p class="sub">Paste any suspicious link to check it<br>before you click it.</p>
 
   <form method="POST">
-    <input type="text" name="url" placeholder="Paste link here... e.g https://google.com" required value="{{ url or '' }}">
+    <input type="text" name="url" placeholder="Paste link here... e.g https://google.com" required>
     <button type="submit">Check Link</button>
   </form>
 
   {% if result %}
-  <div class="result {% if 'SAFE' in result.upper() %}safe{% elif 'HIGH' in result.upper() or 'DANGER' in result.upper() or 'SCAM' in result.upper() %}danger{% else %}warn{% endif %}">
-    <b>{{ result }}</b>
-    {% if score is defined %}<br>Risk Score: {{ score }}/100{% endif %}
-    {% if reasons %}
+  <div class="result {{ result.color }}">
+    <b>{{ result.verdict }}</b><br>
+    Checked: {{ result.url }}<br>
+    Risk Score: {{ result.score }}/100
+    {% if result.reasons %}
     <ul>
-      {% for r in reasons %}<li>{{ r }}</li>{% endfor %}
+      {% for r in result.reasons %}<li>{{ r }}</li>{% endfor %}
     </ul>
     {% endif %}
-    {% if verdict %}<br>{{ verdict }}{% endif %}
   </div>
   {% endif %}
 
@@ -62,4 +60,4 @@ ul { margin: 10px 0 0 18px; }
   <p class="footer">Built by <b>Fav3xx</b><br>Stay safe online.</p>
 </div>
 </body>
-  </html>
+      </html>
