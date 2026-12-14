@@ -1,39 +1,65 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>SafeLink - Phishing Checker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeLink - Check Any Link</title>
 <style>
-body{font-family:Arial;background:#f4f6f8;text-align:center;padding:20px}
-.box{background:white;max-width:500px;margin:auto;padding:25px;border-radius:15px;box-shadow:0 4px 15px rgba(0,0,0,0.1)}
-input{width:90%;padding:12px;border:1px solid #ccc;border-radius:8px;margin:10px 0}
-button{background:#007bff;color:white;border:none;padding:12px 25px;border-radius:8px;font-size:16px}
-.result{margin-top:20px;padding:15px;border-radius:10px;text-align:left}
-.red{background:#ffe0e0}.orange{background:#fff3d6}.green{background:#d9f7d9}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, Arial, sans-serif; }
+body { background: #dbeafe; color: #1e3a8a; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.card { background: white; width: 100%; max-width: 520px; padding: 30px 24px; border-radius: 24px; text-align: center; box-shadow: 0 20px 50px rgba(30, 58, 138, 0.15); }
+.shield { font-size: 60px; margin-bottom: 10px; }
+h1 { font-size: 38px; letter-spacing: 1px; color: #1e3a8a; }
+h1 span { color: #2563eb; }
+p.sub { color: #64748b; margin: 10px 0 24px; font-size: 15px; }
+form { display: flex; flex-direction: column; gap: 12px; }
+input { padding: 16px; border-radius: 14px; border: 2px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; font-size: 16px; outline: none; width: 100%; }
+input:focus { border-color: #2563eb; }
+input::placeholder { color: #93c5fd; }
+button { padding: 16px; border: none; border-radius: 14px; background: #2563eb; color: white; font-size: 17px; font-weight: 800; cursor: pointer; }
+button:active { transform: scale(0.98); }
+.result { margin-top: 20px; padding: 18px; border-radius: 16px; text-align: left; font-size: 15px; line-height: 1.6; }
+.safe { background: #dcfce7; border: 1px solid #22c55e; color: #14532d; }
+.danger { background: #fee2e2; border: 1px solid #ef4444; color: #7f1d1d; }
+.warn { background: #fef3c7; border: 1px solid #f59e0b; color: #713f12; }
+.result b { font-size: 18px; }
+ul { margin: 10px 0 0 18px; }
+.footer { margin-top: 22px; color: #94a3b8; font-size: 13px; }
+.footer b { color: #1e3a8a; }
+.badges { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+.badge { background: #eff6ff; border: 1px solid #bfdbfe; padding: 6px 12px; border-radius: 20px; font-size: 12px; color: #1e40af; }
 </style>
 </head>
 <body>
-<div class="box">
-<h1>🛡️ SafeLink</h1>
-<p>Paste any suspicious link to check it</p>
-<form method="POST">
-<input type="text" name="url" placeholder="https://example.com" required>
-<br><button type="submit">Check Link</button>
-</form>
-{% if result %}
-<div class="result {{ result.color }}">
-<h3 style="margin:0">{{ result.verdict }}</h3>
-<p><b>URL:</b> {{ result.url }}</p>
-<p><b>Risk Score:</b> {{ result.score }}/100</p>
-<p><b>Why:</b></p>
-<ul>
-{% for r in result.reasons %}
-<li>{{ r }}</li>
-{% endfor %}
-</ul>
-</div>
-{% endif %}
-<p style="font-size:12px;color:#888">Built by Fav3xx</p>
+<div class="card">
+  <div class="shield">🛡️</div>
+  <h1>Safe<span>Link</span></h1>
+  <p class="sub">Paste any suspicious link to check it<br>before you click it.</p>
+
+  <form method="POST">
+    <input type="text" name="url" placeholder="Paste link here... e.g https://google.com" required value="{{ url or '' }}">
+    <button type="submit">Check Link</button>
+  </form>
+
+  {% if result %}
+  <div class="result {% if 'SAFE' in result.upper() %}safe{% elif 'HIGH' in result.upper() or 'DANGER' in result.upper() or 'SCAM' in result.upper() %}danger{% else %}warn{% endif %}">
+    <b>{{ result }}</b>
+    {% if score is defined %}<br>Risk Score: {{ score }}/100{% endif %}
+    {% if reasons %}
+    <ul>
+      {% for r in reasons %}<li>{{ r }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if verdict %}<br>{{ verdict }}{% endif %}
+  </div>
+  {% endif %}
+
+  <div class="badges">
+    <div class="badge">No signup</div>
+    <div class="badge">Free</div>
+    <div class="badge">Safe to use</div>
+  </div>
+
+  <p class="footer">Built by <b>Fav3xx</b><br>Stay safe online.</p>
 </div>
 </body>
   </html>
