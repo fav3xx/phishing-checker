@@ -147,8 +147,9 @@ def analyze_url(url):
             reasons.append(f"⚠️ Domain is {age_days} days old - less than 1 year")
         else:
             reasons.append(f"✅ Domain is {age_days} days old - established domain")
-    else:
-        reasons.append("ℹ️ Could not check domain age")
+        else:
+        score += 20
+        reasons.append("🚨 Domain not found in registration records - likely fake / not registered")
 
     score = min(score, 100)
 
