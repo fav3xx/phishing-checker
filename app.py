@@ -2,18 +2,17 @@ from flask import Flask, render_template, request
 import re
 import socket
 import ssl
+import json
+import urllib.request
+from datetime import datetime, timezone
 from urllib.parse import urlparse
 
 app = Flask(__name__)
 
-# Known URL shorteners scammers use to hide links
 SHORTENERS = ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "shorte.st", "cutt.ly", "rb.gy"]
-
-# Trusted brands scammers impersonate
 BRANDS = ["paypal", "google", "facebook", "amazon", "apple", "microsoft", "binance", "opay", "gtbank", "accessbank", "firstbank"]
 
 def check_ssl(hostname):
-    """Check if site has a valid SSL certificate. Returns True/False/None"""
     if not hostname:
         return None
     try:
@@ -24,6 +23,25 @@ def check_ssl(hostname):
                 return True if cert else False
     except Exception:
         return False
+
+def get_domain_age_days(domain):
+    """Get domain age in days using RDAP - no API key needed. Returns days or None"""
+    if not domain:
+        return None
+    try:
+        url = f"https://rdap.org/domain/{domain}"
+        req = urllib.request.Request(url, headers={"User-Agent": "SafeLink/1.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode())
+            for event in data.get("events", []):
+                if event.get("eventAction") == "registration":
+                    date_str = event.get("eventDate", "")[:10]
+                    created = datetime.strptime(date_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                    now = datetime.now(timezone.utc)
+                    return (now - created).days
+    except Exception:
+        return None
+    return None
 
 def analyze_url(url):
     score = 0
@@ -36,9 +54,7 @@ def analyze_url(url):
 
     try:
         parsed = urlparse(url_lower)
-        domain = parsed.netloc.lower()
-        # Remove port if present
-        domain = domain.split(":")[0]
+        domain = parsed.netloc.lower().split(":")[0]
         path = parsed.path.lower()
         full = url_lower
     except Exception:
@@ -48,13 +64,12 @@ def analyze_url(url):
 
     # 1. HTTPS CHECK
     if url_lower.startswith("https://"):
-        score += 0
         reasons.append("✅ Uses HTTPS (encrypted connection)")
     else:
         score += 15
         reasons.append("⚠️ No HTTPS - connection is not encrypted")
 
-    # 2. SSL CERTIFICATE CHECK (200-level)
+    # 2. SSL CERTIFICATE CHECK
     ssl_ok = check_ssl(domain) if domain else None
     if ssl_ok is True:
         reasons.append("✅ Has a valid SSL certificate")
@@ -62,12 +77,12 @@ def analyze_url(url):
         score += 15
         reasons.append("⚠️ No valid SSL certificate / cannot verify certificate")
 
-    # 3. URL SHORTENER CHECK (200-level)
+    # 3. URL SHORTENER CHECK
     if any(s in domain for s in SHORTENERS):
         score += 25
         reasons.append("🚨 URL shortener detected - real destination is hidden (bit.ly / tinyurl)")
 
-    # 4. PUNYCODE / LOOKALIKE CHECK (200-level)
+    # 4. PUNYCODE / LOOKALIKE CHECK
     if "xn--" in domain:
         score += 25
         reasons.append("🚨 Punycode detected (xn--) - possible fake lookalike domain")
@@ -78,21 +93,19 @@ def analyze_url(url):
         score += 25
         reasons.append("🚨 Lookalike brand name detected (e.g. g00gle, paypa1)")
 
-    # 5. SUSPICIOUS WORDS IN URL
-    suspicious_words = ["login", "verify", "secure", "account", "update", "confirm", "free", "win", "gift", "urgent", "retrait", "envoi", "confirmation", "suspended", "unlock"]
+    # 5. SUSPICIOUS WORDS
+    suspicious_words = ["login", "verify", "secure", "account", "update", "confirm", "free", "win", "gift", "urgent", "suspended", "unlock"]
     for word in suspicious_words:
         if word in full:
             score += 8
             reasons.append(f"⚠️ Suspicious word found: '{word}'")
 
-    # 6. BRAND + SUSPICIOUS TLD / SUBDOMAIN
+    # 6. BRAND IMPERSONATION
     for brand in BRANDS:
         if brand in domain and not domain.endswith(f"{brand}.com") and not domain.endswith(f".{brand}.com"):
-            # e.g. paypal-secure.xyz
-            if brand in domain:
-                score += 20
-                reasons.append(f"🚨 Brand '{brand}' used in suspicious domain - possible impersonation")
-                break
+            score += 20
+            reasons.append(f"🚨 Brand '{brand}' used in suspicious domain - possible impersonation")
+            break
 
     # 7. SUSPICIOUS TLD
     suspicious_tlds = [".xyz", ".top", ".club", ".online", ".site", ".fun", ".buzz", ".tk", ".ml", ".ga"]
@@ -110,17 +123,33 @@ def analyze_url(url):
         score += 10
         reasons.append("⚠️ Very long URL - often used to hide malicious link")
 
-    # 9. IP ADDRESS INSTEAD OF DOMAIN
+    # 9. IP ADDRESS
     if re.match(r"^\d+\.\d+\.\d+\.\d+$", domain):
         score += 25
         reasons.append("🚨 Uses IP address instead of domain name - very suspicious")
 
-    # 10. DASHES / NUMBERS IN DOMAIN
+    # 10. DASHES
     if domain.count("-") >= 2:
         score += 10
         reasons.append("⚠️ Many dashes in domain - common in phishing sites")
 
-    # Cap score
+    # 11. NEW - DOMAIN AGE CHECK (STEP 2A)
+    age_days = get_domain_age_days(domain)
+    if age_days is not None:
+        if age_days < 30:
+            score += 30
+            reasons.append(f"🚨 Domain is only {age_days} days old - very new, likely scam")
+        elif age_days < 180:
+            score += 20
+            reasons.append(f"⚠️ Domain is only {age_days} days old - quite new, be careful")
+        elif age_days < 365:
+            score += 10
+            reasons.append(f"⚠️ Domain is {age_days} days old - less than 1 year")
+        else:
+            reasons.append(f"✅ Domain is {age_days} days old - established domain")
+    else:
+        reasons.append("ℹ️ Could not check domain age")
+
     score = min(score, 100)
 
     if score >= 70:
